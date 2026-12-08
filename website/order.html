@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FAF6ED">
+  <meta name="robots" content="noindex">
+  <title>Order from your table · Cups &amp; Pups</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="../shared/components.css">
+  <!--
+    COORDINATED FILE — created by the Billing developer (Developer 2) for the table-QR contract.
+    The Website developer owns /website/ and may restyle this page, but must keep the URL contract
+    /website/order.html?table=TBL-001 and submit through shared/orders.js → placeWebsiteOrder()
+    (prices are read from the database; a client key makes resubmits idempotent).
+  -->
+  <style>
+    body { padding-bottom: 6rem; }
+    .o-wrap { max-width: 720px; margin: 0 auto; padding: 0 1rem; }
+    .o-top { display: flex; align-items: center; gap: .6rem; padding: 1rem 0 .4rem; }
+    .o-top strong { font-family: var(--font-display); font-size: 1.3rem; }
+    .o-table { margin-left: auto; padding: .3rem .8rem; border-radius: 999px; background: var(--espresso); color: var(--cream); font: 700 .9rem/1.2 var(--font-ui); white-space: nowrap; }
+    .o-hero h1 { font-size: clamp(1.7rem, 1.3rem + 2vw, 2.3rem); margin: .6rem 0 .2rem; }
+    .o-hero p { color: var(--ink-soft); margin: 0 0 1rem; }
+    .o-cats { position: sticky; top: 0; z-index: 5; display: flex; gap: .35rem; overflow-x: auto; padding: .6rem 0; background: var(--cream); scrollbar-width: none; }
+    .o-cats a { flex: none; min-height: 40px; display: inline-flex; align-items: center; padding: .3rem .9rem; border-radius: 999px; border: 1.5px solid var(--line-strong); background: var(--white); color: var(--ink); text-decoration: none; font-weight: 650; font-size: .88rem; }
+    .o-section { scroll-margin-top: 64px; }
+    .o-section h2 { margin: 1.3rem 0 .5rem; font-size: 1.35rem; }
+    .o-items { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+    .o-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .8rem; align-items: center; padding: .7rem; border-radius: var(--r-lg); background: var(--white); border: 1px solid var(--line); }
+    .o-item.is-out { opacity: .55; }
+    .o-img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: var(--butter-wash); display: grid; place-items: center; font: 700 1.1rem/1 var(--font-display); color: var(--butter-ink); }
+    .o-item h3 { font: 700 1rem/1.25 var(--font-ui); margin: 0; }
+    .o-item p { margin: .15rem 0 0; font-size: .84rem; color: var(--ink-soft); }
+    .o-price { font: 700 .95rem/1 var(--font-mono); margin-top: .3rem !important; color: var(--ink) !important; }
+    .veg { display: inline-block; width: 12px; height: 12px; border: 1.5px solid var(--sage-ink); border-radius: 2px; position: relative; vertical-align: -1px; margin-right: .3rem; }
+    .veg::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: var(--sage-ink); }
+    .veg.non { border-color: var(--peach-ink); } .veg.non::after { background: var(--peach-ink); }
+    .stepper { display: inline-flex; align-items: center; border: 1.5px solid var(--espresso); border-radius: 999px; background: var(--white); }
+    .stepper button { width: 40px; height: 40px; border: 0; background: none; border-radius: 50%; cursor: pointer; display: grid; place-items: center; color: var(--ink); }
+    .stepper span { min-width: 1.6rem; text-align: center; font: 700 1rem/1 var(--font-mono); }
+    .o-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); background: var(--cream); border-top: 1px solid var(--line); }
+    .o-bar .btn { max-width: 720px; margin: 0 auto; display: flex; min-height: 56px; font-size: 1.02rem; box-shadow: var(--shadow-lift); }
+    .o-msg { background: var(--white); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 1.4rem 1.2rem; text-align: center; margin: 1.4rem 0; }
+    .o-msg h1, .o-msg h2 { margin: .4rem 0; }
+    .o-msg p { color: var(--ink-soft); }
+    .o-status { background: var(--white); border: 1px solid var(--line); border-left: 6px solid var(--sage); border-radius: var(--r-lg); padding: 1rem 1.1rem; margin: 1rem 0; }
+    .o-status h2 { font-size: 1.3rem; margin: 0 0 .3rem; }
+    .o-status ul { list-style: none; margin: .5rem 0; padding: 0; }
+    .o-status li { display: flex; justify-content: space-between; gap: .6rem; padding: .35rem 0; border-bottom: 1px dashed var(--line); font-size: .92rem; }
+    .o-lines { list-style: none; margin: 0 0 .8rem; padding: 0; }
+    .o-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .6rem; align-items: center; padding: .5rem 0; border-bottom: 1px dashed var(--line); }
+    .o-lines .sub { display: block; font-size: .8rem; color: var(--ink-soft); }
+    .o-sum { display: grid; gap: .2rem; margin: .6rem 0; }
+    .o-sum div { display: flex; justify-content: space-between; font-size: .9rem; }
+    .o-sum .grand { font-weight: 800; font-size: 1.1rem; border-top: 1px dashed var(--line-strong); padding-top: .3rem; }
+    .o-note { font-size: .8rem; color: var(--ink-soft); text-align: center; margin: 1rem 0; }
+    .mods { display: grid; gap: .2rem; margin-bottom: .8rem; }
+    .mods label { display: grid; grid-template-columns: 18px 1fr auto; gap: .5rem; align-items: center; min-height: 44px; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to the menu</a>
+  <main class="o-wrap" id="main"><p class="o-note">Loading the menu…</p></main>
+  <div class="o-bar" id="bar" hidden></div>
+  <script type="module">
+    import * as db from '../shared/db.js';
+    import { h, clear, uid, formatMoney } from '../shared/utils.js';
+    import { brandMark, icon, illustration } from '../shared/icons.js';
+    import { ENUMS, label } from '../shared/config.js';
+    import { tableByCode, placeWebsiteOrder, computeBill, normalizeLine, getBillingSettings } from '../shared/orders.js';
+    import { modal, toast, withBusy, statusTag } from '../shared/ui.js';
+
+    const main = document.getElementById('main');
+    const bar = document.getElementById('bar');
+    const params = new URLSearchParams(location.search);
+    const code = (params.get('table') || '').trim().toUpperCase();
+    const s = { table: null, menu: [], settings: null, basket: [], key: uid('qr'), guest: '', note: '', orderId: params.get('order') };
+    const imgUrls = new WeakMap();
+    const img = (b) => { if (!(b instanceof Blob)) return null; if (!imgUrls.has(b)) imgUrls.set(b, URL.createObjectURL(b)); return imgUrls.get(b); };
+
+    function header() {
+      return h('header', { class: 'o-top' }, brandMark({ size: 36, animated: false }), h('strong', null, s.brand?.name || 'Cups & Pups'), s.table ? h('span', { class: 'o-table' }, s.table.name) : null);
+    }
+    function fail(title, text) {
+      bar.hidden = true;
+      clear(main).append(header(), h('section', { class: 'o-msg', role: 'alert' }, illustration('cat', { size: 120 }), h('h1', null, title), h('p', null, text)));
+    }
+
+    async function boot() {
+      try { await db.init(); } catch (e) { fail('This page can’t open here', 'Ordering needs a normal browser window with storage enabled (not private mode).'); return; }
+      s.brand = await db.get('settings', 'brand');
+      if (!/^TBL-\d{3,}$/.test(code)) { fail('We couldn’t find your table', 'Please scan the QR code on your table again, or ask a member of staff.'); return; }
+      s.table = await tableByCode(code);
+      if (!s.table || s.table.active === false) { fail('This table code isn’t active', `“${code}” isn’t one of our tables right now. Please ask a member of staff.`); return; }
+      document.title = `${s.table.name} · Order · ${s.brand?.name || 'Cups & Pups'}`;
+      await load();
+      render();
+      db.subscribe((msg) => { if (msg.stores.includes('*') || msg.stores.some((x) => ['menuItems', 'settings', 'orders', 'kitchenTickets', 'tables'].includes(x))) load().then(render); });
+    }
+
+    async function load() {
+      const [menu, settings] = await Promise.all([db.getAll('menuItems'), getBillingSettings()]);
+      s.menu = menu.filter((m) => !m.archived).sort((a, b) => ENUMS.menuCategories.indexOf(a.category) - ENUMS.menuCategories.indexOf(b.category) || (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+      s.settings = settings;
+      // Drop basket lines that sold out meanwhile.
+      const before = s.basket.length;
+      s.basket = s.basket.filter((b) => s.menu.find((m) => m.id === b.menuItemId)?.available);
+      if (before !== s.basket.length) toast('Something in your basket just sold out and was removed.', { type: 'info' });
+      s.order = s.orderId ? await db.get('orders', s.orderId) : null;
+      s.tickets = s.order ? await db.getAllByIndex('kitchenTickets', 'orderId', s.order.id) : [];
+    }
+
+    const modsFor = (m) => (s.settings.modifiers || []).filter((x) => (x.categories || []).includes(m.category));
+    const countOf = (id) => s.basket.filter((b) => b.menuItemId === id).reduce((n, b) => n + b.qty, 0);
+
+    function addItem(m) {
+      const mods = modsFor(m);
+      if (!mods.length) { bump(m, 1); return; }
+      modal({
+        title: m.name, size: 'sm',
+        content: (close) => {
+          const note = h('input', { type: 'text', id: 'o-note', maxlength: '120', placeholder: 'Anything the kitchen should know?' });
+          const form = h('form', { onsubmit: (e) => { e.preventDefault(); const ids = [...form.querySelectorAll('input[name=mod]:checked')].map((x) => x.value); s.basket.push({ id: uid('b'), menuItemId: m.id, qty: 1, modifierIds: ids, note: note.value.trim() }); render(); close(true); toast(`${m.name} added.`); } },
+            h('fieldset', { class: 'mods' }, h('legend', null, 'Options'), mods.map((x) => h('label', null, h('input', { type: 'checkbox', name: 'mod', value: x.id }), h('span', null, x.name), h('span', { class: 'mono' }, x.pricePaise ? `+${formatMoney(x.pricePaise)}` : 'free')))),
+            h('div', { class: 'field' }, h('label', { for: 'o-note' }, 'Note (optional)'), note),
+            h('div', { class: 'modal-actions' }, h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, `Add · ${formatMoney(m.pricePaise)}`)));
+          return form;
+        }
+      });
+    }
+    function bump(m, d) {
+      const plain = s.basket.find((b) => b.menuItemId === m.id && !b.modifierIds.length && !b.note);
+      if (plain) { plain.qty = Math.max(0, Math.min(20, plain.qty + d)); if (!plain.qty) s.basket = s.basket.filter((b) => b !== plain); }
+      else if (d > 0) s.basket.push({ id: uid('b'), menuItemId: m.id, qty: 1, modifierIds: [], note: '' });
+      else { const any = [...s.basket].reverse().find((b) => b.menuItemId === m.id); if (any) { any.qty -= 1; if (!any.qty) s.basket = s.basket.filter((b) => b !== any); } }
+      render();
+    }
+
+    function lineFor(b) {
+      const m = s.menu.find((x) => x.id === b.menuItemId);
+      const mods = modsFor(m).filter((x) => b.modifierIds.includes(x.id)).map((x) => ({ id: x.id, name: x.name, pricePaise: x.pricePaise }));
+      return normalizeLine({ itemType: 'menuItem', refId: m.id, name: m.name, category: m.category, qty: b.qty, basePaise: m.pricePaise, modifiers: mods, note: b.note });
+    }
+
+    function statusPanel() {
+      if (!s.order) return null;
+      const ready = s.tickets.filter((k) => k.status === 'ready').length;
+      const open = s.tickets.filter((k) => !['served', 'cancelled'].includes(k.status)).length;
+      const paid = s.order.status === 'paid';
+      return h('section', { class: 'o-status', 'aria-live': 'polite' },
+        h('h2', null, paid ? 'All paid — thank you!' : ready ? 'Your order is ready' : open ? 'Your order is in the kitchen' : 'Order received'),
+        h('p', { class: 'hint' }, `${s.order.orderNumber} · ${s.table.name}. ${paid ? '' : 'Pay at the counter when you’re done.'}`),
+        h('ul', null, s.tickets.slice().sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((k) => h('li', null, h('span', null, `${k.kotNumber} · ${k.items.map((i) => `${i.qty}× ${i.name}`).join(', ')}`), statusTag(k.status)))),
+        h('p', { class: 'hint' }, `Running total ${formatMoney(s.order.totalPaise)} (incl. ${s.settings.taxLabel || 'tax'}). You can add more below — new items go to the kitchen as a separate ticket.`));
+    }
+
+    function render() {
+      const cats = ENUMS.menuCategories.filter((c) => s.menu.some((m) => m.category === c));
+      const count = s.basket.reduce((n, b) => n + b.qty, 0);
+      const scroll = window.scrollY;
+      clear(main).append(header(),
+        h('section', { class: 'o-hero' }, h('h1', null, s.order ? 'Hungry for more?' : 'What can we bring you?'), h('p', null, `You’re ordering for ${s.table.name}. We bring it to you; pay at the counter.`)),
+        statusPanel() || '',
+        h('nav', { class: 'o-cats', 'aria-label': 'Menu sections' }, cats.map((c) => h('a', { href: `#cat-${c}` }, label(c)))),
+        ...cats.map((c) => h('section', { class: 'o-section', id: `cat-${c}`, 'aria-labelledby': `h-${c}` }, h('h2', { id: `h-${c}` }, label(c)),
+          h('ul', { class: 'o-items' }, s.menu.filter((m) => m.category === c).map((m) => {
+            const n = countOf(m.id);
+            return h('li', { class: `o-item ${m.available ? '' : 'is-out'}` },
+              img(m.image) ? h('img', { class: 'o-img', src: img(m.image), alt: '' }) : h('span', { class: 'o-img', 'aria-hidden': 'true' }, m.name.slice(0, 1)),
+              h('div', null, h('h3', null, h('span', { class: `veg ${m.vegetarian === false ? 'non' : ''}`, role: 'img', 'aria-label': m.vegetarian === false ? 'Non-vegetarian' : 'Vegetarian' }), m.name), m.description ? h('p', null, m.description) : null, h('p', { class: 'o-price' }, formatMoney(m.pricePaise))),
+              !m.available ? h('span', { class: 'tag' }, 'Sold out')
+                : n && !modsFor(m).length ? h('span', { class: 'stepper', role: 'group', 'aria-label': `${m.name} quantity` }, h('button', { type: 'button', 'aria-label': `Remove one ${m.name}`, onclick: () => bump(m, -1) }, icon('minus', { size: 16 })), h('span', { 'aria-live': 'polite' }, String(n)), h('button', { type: 'button', 'aria-label': `Add one more ${m.name}`, onclick: () => bump(m, 1) }, icon('plus', { size: 16 })))
+                  : h('button', { class: 'btn btn-sm', type: 'button', 'aria-label': `Add ${m.name}`, onclick: () => addItem(m) }, icon('plus', { size: 16 }), n ? `Add (${n})` : 'Add'));
+          })))),
+        h('p', { class: 'o-note' }, 'Demo café — fictional menu. Your order is saved in this browser and shown on the café’s screens only when they run in this same browser profile (no server in this demo).'));
+      window.scrollTo(0, scroll);
+      bar.hidden = count === 0;
+      clear(bar).append(h('button', { class: 'btn btn-primary', type: 'button', onclick: basketSheet }, icon('receipt', { size: 18 }), `View basket · ${count} item${count === 1 ? '' : 's'}`));
+    }
+
+    function basketSheet() {
+      modal({
+        title: `Your order · ${s.table.name}`, size: 'md',
+        content: (close) => {
+          const lines = s.basket.map(lineFor);
+          const bill = computeBill(lines, { taxBps: s.settings.taxBps, roundOff: s.settings.roundOff });
+          const err = h('p', { class: 'form-banner', role: 'alert', hidden: true, tabindex: '-1' });
+          const name = h('input', { type: 'text', id: 'o-guest', maxlength: '40', autocomplete: 'given-name', value: s.guest, placeholder: 'So we know who to bring it to' });
+          const note = h('input', { type: 'text', id: 'o-onote', maxlength: '200', value: s.note, placeholder: 'e.g. Bring the dessert later' });
+          const place = h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, `Place order · ${formatMoney(bill.totalPaise)}`);
+          const form = h('form', {
+            onsubmit: async (e) => {
+              e.preventDefault();
+              err.hidden = true;
+              s.guest = name.value; s.note = note.value;
+              await withBusy(place, async () => {
+                try {
+                  const res = await placeWebsiteOrder({ tableCode: s.table.code, guestName: name.value, note: note.value, clientKey: s.key, items: s.basket.map((b) => ({ menuItemId: b.menuItemId, qty: b.qty, note: b.note, modifierIds: b.modifierIds })) });
+                  s.basket = []; s.key = uid('qr'); s.note = '';
+                  s.orderId = res.order.id;
+                  const url = new URL(location.href); url.searchParams.set('order', res.order.id); history.replaceState(null, '', url);
+                  close(true);
+                  await load(); render();
+                  window.scrollTo({ top: 0 });
+                  toast(res.duplicate ? 'That order was already placed — nothing was sent twice.' : `Sent to the kitchen${res.ticket ? ` as ${res.ticket.kotNumber}` : ''}. We’ll bring it over!`);
+                } catch (ex) {
+                  err.textContent = ex.message || 'We couldn’t place the order. Please try again or ask the staff.';
+                  err.hidden = false; err.focus();
+                }
+              });
+            }
+          }, err,
+          h('ul', { class: 'o-lines' }, s.basket.map((b, i) => h('li', null,
+            h('span', null, `${lines[i].name}`, lines[i].modifiers.length ? h('span', { class: 'sub' }, lines[i].modifiers.map((m) => m.name).join(', ')) : null, b.note ? h('span', { class: 'sub' }, `“${b.note}”`) : null),
+            h('span', { class: 'stepper', role: 'group', 'aria-label': `${lines[i].name} quantity` },
+              h('button', { type: 'button', 'aria-label': 'One less', onclick: () => { b.qty -= 1; if (!b.qty) s.basket = s.basket.filter((x) => x !== b); close(); render(); if (s.basket.length) basketSheet(); } }, icon('minus', { size: 16 })),
+              h('span', null, String(b.qty)),
+              h('button', { type: 'button', 'aria-label': 'One more', onclick: () => { b.qty = Math.min(20, b.qty + 1); close(); render(); basketSheet(); } }, icon('plus', { size: 16 }))),
+            h('span', { class: 'mono' }, formatMoney(lines[i].totalPaise))))),
+          h('div', { class: 'o-sum' },
+            h('div', null, h('span', null, 'Subtotal'), h('span', null, formatMoney(bill.subtotalPaise))),
+            h('div', null, h('span', null, `${s.settings.taxLabel || 'Tax'} ${(s.settings.taxBps / 100).toFixed(2).replace(/\.?0+$/, '')}%`), h('span', null, formatMoney(bill.taxPaise))),
+            bill.roundOffPaise ? h('div', null, h('span', null, 'Round off'), h('span', null, formatMoney(bill.roundOffPaise))) : null,
+            h('div', { class: 'grand' }, h('span', null, 'Estimated total'), h('span', null, formatMoney(bill.totalPaise)))),
+          h('div', { class: 'field' }, h('label', { for: 'o-guest' }, 'Your name (optional)'), name),
+          h('div', { class: 'field' }, h('label', { for: 'o-onote' }, 'Note for the kitchen (optional)'), note),
+          place,
+          h('p', { class: 'o-note' }, 'No payment now — pay at the counter. Prices are confirmed by the café when the order is placed.'));
+          return form;
+        }
+      });
+    }
+
+    boot();
+  </script>
+</body>
+</html>

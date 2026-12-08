@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FAF6ED">
+  <meta name="robots" content="noindex">
+  <title>Your pass · Cups &amp; Pups</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="../shared/pass.css">
+  <!--
+    COORDINATED FILE — created by the CRM developer (Developer 1) so CRM pass links resolve.
+    The Website developer owns /website/ and may restyle or replace this page, but must keep
+    the URL contract: /website/pass.html?code=CP-XXXX-XXXX (read-only, renders shared/pass.js).
+  -->
+  <style>
+    body { min-height: 100vh; display: grid; place-items: start center; padding: clamp(1rem, 4vw, 3rem) 1rem 3rem; }
+    .wrap { width: 100%; max-width: 400px; display: grid; gap: 1rem; }
+    .top { display: flex; align-items: center; gap: .6rem; color: var(--ink); text-decoration: none; }
+    .top strong { font-family: var(--font-display); font-size: 1.3rem; }
+    .msg { background: var(--white); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 1.2rem; text-align: center; }
+    .msg h1 { font-size: 1.5rem; margin: .4rem 0; }
+    .msg p { color: var(--ink-soft); margin: 0 0 .8rem; }
+    form { display: flex; gap: .5rem; }
+    form input { text-transform: uppercase; font-family: var(--font-mono); letter-spacing: .08em; }
+    .small { font-size: .8rem; color: var(--ink-soft); text-align: center; margin: 0; }
+    .actions { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
+    @media print { .actions, .small, .top { display: none; } }
+  </style>
+</head>
+<body>
+  <main class="wrap" id="main">
+    <a class="top" href="../index.html" id="brand"><span id="mark"></span><strong id="brand-name">Cups &amp; Pups</strong></a>
+    <div id="out" aria-live="polite"><p class="small">Loading your pass…</p></div>
+    <p class="small">Wallet-style preview stored in this browser. Show the QR or the code at the counter. Not a signed Apple/Google Wallet pass.</p>
+  </main>
+  <script type="module">
+    import * as db from '../shared/db.js';
+    import { h, clear } from '../shared/utils.js';
+    import { brandMark, illustration } from '../shared/icons.js';
+    import { renderPass } from '../shared/pass.js';
+
+    const out = document.getElementById('out');
+    document.getElementById('mark').appendChild(brandMark({ size: 36, animated: true }));
+
+    function normalise(raw) {
+      const compact = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const m = compact.match(/^CP([A-Z0-9]{4})([A-Z0-9]{4})$/);
+      return m ? `CP-${m[1]}-${m[2]}` : null;
+    }
+
+    function lookupForm(message, title) {
+      const input = h('input', { type: 'text', name: 'code', placeholder: 'CP-XXXX-XXXX', 'aria-label': 'Membership code', autocomplete: 'off', maxlength: '14' });
+      const form = h('form', { onsubmit: (e) => {
+        e.preventDefault();
+        const code = normalise(input.value);
+        if (!code) { input.setCustomValidity('Codes look like CP-7KQ2-M9XA'); input.reportValidity(); return; }
+        location.search = `?code=${encodeURIComponent(code)}`;
+      } }, input, h('button', { class: 'btn btn-primary', type: 'submit' }, 'Show'));
+      input.addEventListener('input', () => input.setCustomValidity(''));
+      return h('div', { class: 'msg' }, illustration('cup', { size: 96 }), h('h1', null, title), h('p', null, message), form);
+    }
+
+    async function render() {
+      const code = normalise(new URLSearchParams(location.search).get('code'));
+      try {
+        await db.init();
+        const brand = await db.get('settings', 'brand');
+        if (brand?.name) { document.getElementById('brand-name').textContent = brand.name; document.title = `Your pass · ${brand.name}`; }
+        clear(out);
+        if (!code) { out.appendChild(lookupForm('Enter the code printed on your pass.', 'Find your pass')); return; }
+        const membership = await db.getOneByIndex('memberships', 'code', code);
+        if (!membership) {
+          out.appendChild(lookupForm('We could not find that code in this browser. Passes are stored on the device that issued them in this demo.', 'Pass not found'));
+          return;
+        }
+        const [customer, types] = await Promise.all([db.get('customers', membership.customerId), db.get('settings', 'membershipTypes')]);
+        const type = (types?.items || []).find((t) => t.key === membership.type) || null;
+        out.append(renderPass({ membership, customer, type, brand: brand || {} }),
+          h('div', { class: 'actions' }, h('button', { class: 'btn btn-sm', type: 'button', onclick: () => window.print() }, 'Print / save as PDF')));
+      } catch (err) {
+        console.error(err);
+        clear(out);
+        out.appendChild(h('div', { class: 'msg' }, h('h1', null, 'This browser blocked local storage'), h('p', null, 'The pass needs IndexedDB. Private windows or strict privacy settings can disable it.')));
+      }
+    }
+
+    render();
+    db.subscribe(() => render());
+  </script>
+</body>
+</html>

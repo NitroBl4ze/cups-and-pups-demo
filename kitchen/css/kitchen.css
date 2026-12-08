@@ -1,0 +1,73 @@
+/* Cups & Pups Kitchen display — readable from across the pass: big type, strong status edges. */
+.k-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.k-top { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; padding: .5rem clamp(.6rem, 2vw, 1.4rem); background: var(--espresso); color: var(--cream); }
+.k-brand { display: inline-flex; align-items: center; gap: .5rem; font-size: 1rem; }
+.k-brand strong { font-family: var(--font-display); font-size: 1.15rem; }
+.k-top .segmented { background: rgba(250, 246, 237, .14); }
+.k-top .seg span { color: var(--cream); }
+.k-top .seg input:checked + span { color: var(--ink); }
+.k-top .searchbox { flex: 1 1 200px; max-width: 300px; }
+.k-top .searchbox input { min-height: 40px; }
+.k-spacer { flex: 1; }
+.k-clock { font: 700 1.2rem/1 var(--font-mono); color: var(--butter); }
+.k-user { font-size: .82rem; opacity: .85; }
+.k-top .btn-ghost { --btn-fg: var(--cream); }
+.k-top .btn-ghost:hover { --btn-bg: rgba(255, 255, 255, .12); }
+.k-top #k-sound[aria-pressed="true"] { --btn-bg: var(--butter); --btn-bd: var(--butter); }
+.k-main { flex: 1; padding: .9rem clamp(.6rem, 2vw, 1.4rem) 2rem; outline: none; }
+.k-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.k-col { background: var(--cream-deep); border-radius: var(--r-lg); padding: .7rem; min-height: 60vh; }
+.k-col-title { display: flex; align-items: center; justify-content: space-between; margin: .1rem .2rem .7rem; font-size: 1.3rem; }
+.k-col-new .k-col-title { color: var(--peach-ink); }
+.k-col-cooking .k-col-title { color: var(--lavender-ink); }
+.k-col-ready .k-col-title { color: var(--sage-ink); }
+.k-list, .k-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+.k-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.k-empty { color: var(--ink-soft); padding: 1rem .4rem; font-size: .95rem; }
+.k-foot { color: var(--ink-soft); font-size: .82rem; margin-top: 1rem; }
+.k-history .lede { margin-bottom: 1rem; }
+
+.kt { background: var(--white); border-radius: var(--r-lg); border: 1.5px solid var(--line); border-left: 8px solid var(--peach); padding: .7rem .8rem .6rem; box-shadow: var(--shadow-soft); animation: rise .2s var(--ease); }
+.kt.st-accepted, .kt.st-preparing { border-left-color: var(--lavender); }
+.kt.st-ready { border-left-color: var(--sage-ink); background: #FBFDF9; }
+.kt.st-served { border-left-color: var(--sage); opacity: .85; }
+.kt.st-cancelled { border-left-color: var(--line-strong); opacity: .75; }
+.kt.is-warn { border-color: #E2C979; border-left-color: var(--butter-ink); background: var(--butter-wash); }
+.kt.is-late { border-color: #E7B2AC; border-left-color: var(--danger); background: #FFF6F5; }
+.kt.is-late .kt-clock { color: var(--danger); }
+.kt-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; }
+.kt-table { display: block; font: 600 1.45rem/1.1 var(--font-display); }
+.kt-num { display: block; font: 600 .8rem/1.3 var(--font-mono); color: var(--ink-soft); }
+.kt-time { display: grid; justify-items: end; }
+.kt-clock { font: 800 1.35rem/1 var(--font-mono); }
+.kt-time span:last-child { font-size: .74rem; color: var(--ink-soft); }
+.kt-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin: .4rem 0; }
+.kt-tags:empty { display: none; }
+.kt-items { list-style: none; margin: .3rem 0 .5rem; padding: 0; }
+.kt-items li { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); gap: .5rem; padding: .35rem 0; border-top: 1px dashed var(--line); font-size: 1.05rem; }
+.kt-qty { display: grid; place-items: center; height: 2rem; border-radius: 8px; background: var(--espresso); color: var(--cream); font: 800 1rem/1 var(--font-mono); }
+.kt-items strong { display: block; overflow-wrap: anywhere; }
+.kt-mod { display: block; font-size: .86rem; color: var(--lavender-ink); font-weight: 600; }
+.kt-note { display: flex; gap: .3rem; align-items: center; font-size: .88rem; color: var(--peach-ink); font-weight: 700; }
+.kt-cancel { font-size: .85rem; color: var(--danger); margin: 0 0 .4rem; }
+.kt-actions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.kt-go { flex: 1 1 140px; min-height: 52px; font-size: 1rem; border-radius: var(--r-md); }
+/* "Ready" is the most important tap on the line — solid, never washed out. */
+.kt-go.btn-sage { --btn-bg: var(--sage-ink); --btn-fg: #fff; --btn-bd: var(--sage-ink); }
+.kt-go.btn-sage:hover { --btn-bg: #3F5234; }
+
+@media (max-width: 1023px) { .k-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } .k-col-ready { grid-column: 1 / -1; } .k-user { display: none; } }
+@media (max-width: 680px) {
+  .k-board { grid-template-columns: minmax(0, 1fr); }
+  .k-col { min-height: 0; }
+  .k-top .searchbox { max-width: none; order: 5; flex-basis: 100%; }
+  .k-clock { display: none; }
+}
+
+/* KOT print (80 mm) */
+.kot-print { width: 72mm; font: 13px/1.35 var(--font-mono); color: #000; }
+.kot-print .kp-head { display: flex; justify-content: space-between; font-size: 18px; border-bottom: 1px dashed #000; padding-bottom: 1mm; margin-bottom: 1mm; }
+.kot-print ul { list-style: none; margin: 2mm 0; padding: 0; }
+.kot-print li { padding: 1mm 0; border-bottom: 1px dashed #000; font-size: 15px; }
+.kot-print .kp-foot { font-size: 10px; text-align: center; }
+@media print { .k-shell, .toasts, dialog { display: none !important; } }

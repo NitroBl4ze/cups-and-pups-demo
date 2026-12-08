@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cups &amp; Pups — test runner</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../shared/theme.css">
+  <style>
+    body { padding: 24px; max-width: 980px; margin: 0 auto; }
+    .summary { font-family: var(--font-display); font-size: 1.4rem; margin: .5rem 0 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    tr.fail td { background: var(--danger-wash); }
+    .pass { color: var(--sage-ink); font-weight: 700; }
+    .failtxt { color: var(--danger); font-weight: 700; }
+    .err { font-family: var(--font-mono); font-size: .8rem; color: var(--danger); }
+  </style>
+  <!-- Tests use a separate database so demo data is never touched. -->
+  <script>window.CP_DB_NAME_OVERRIDE = 'cups_pups_test';</script>
+</head>
+<body>
+  <h1>Acceptance tests — CRM, Billing &amp; Kitchen</h1>
+  <p>Runs against the separate IndexedDB database <code>cups_pups_test</code>, re-seeded before each suite. Demo data in <code>cups_pups_demo</code> is untouched.</p>
+  <p class="summary" id="summary" role="status" aria-live="polite">Running…</p>
+  <table>
+    <thead><tr><th>Suite</th><th>Test</th><th>Result</th><th>ms</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <script type="module">
+    import { run } from './harness.js';
+    import { freshDatabase } from './crm.test.js';
+    import './billing.test.js';
+    import { deleteDatabase } from '../shared/db.js';
+
+    const rows = document.getElementById('rows');
+    const summary = document.getElementById('summary');
+    const errors = [];
+    window.addEventListener('error', (e) => errors.push(String(e.message)));
+    window.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason && e.reason.message || e.reason)));
+
+    const results = await run({
+      beforeEachSuite: freshDatabase,
+      onResult(r) {
+        const tr = document.createElement('tr');
+        if (r.status === 'fail') tr.className = 'fail';
+        const cells = [r.suite, r.name, r.status === 'pass' ? 'PASS' : 'FAIL', String(r.ms)];
+        cells.forEach((text, i) => {
+          const td = document.createElement('td');
+          td.textContent = text;
+          if (i === 2) td.className = r.status === 'pass' ? 'pass' : 'failtxt';
+          if (i === 1 && r.error) { const d = document.createElement('div'); d.className = 'err'; d.textContent = r.error; td.appendChild(d); }
+          tr.appendChild(td);
+        });
+        rows.appendChild(tr);
+      }
+    });
+    await deleteDatabase();
+    const failed = results.filter((r) => r.status === 'fail').length;
+    summary.textContent = `${results.length - failed} of ${results.length} passed${failed ? ` — ${failed} failed` : ''}.`;
+    window.__TEST_RESULTS__ = { results, failed, total: results.length, pageErrors: errors };
+    document.body.dataset.done = 'true';
+  </script>
+</body>
+</html>
